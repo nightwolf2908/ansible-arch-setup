@@ -1,0 +1,60 @@
+---
+- name: Instalar el arreglo de eno1
+  when: arreglo_eno1 | bool
+  become: true
+  block:
+    - name: Copiar el script de eno1
+      ansible.builtin.copy:
+        src: fix-eno1-speed.sh
+        dest: /usr/local/bin/fix-eno1-speed.sh
+        mode: "0755"
+
+    - name: Copiar las unidades de eno1
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: /etc/systemd/system/{{ item }}
+        mode: "0644"
+      loop: &unidades_eno1
+        - fix-eno1-speed.service
+        - fix-eno1-speed-resume.service
+
+    - name: Habilitar las unidades de eno1
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        daemon_reload: true
+      loop: *unidades_eno1
+
+- name: Instalar el respaldo semanal con rclone
+  when: respaldo_archivo | length > 0 and respaldo_destinos | length > 0
+  become: true
+  block:
+    - name: Copiar el script de respaldo
+      ansible.builtin.template:
+        src: rclone.sh.j2
+        dest: /usr/local/bin/rclone.sh
+        mode: "0755"
+
+    - name: Copiar las unidades de respaldo
+      ansible.builtin.template:
+        src: "{{ item }}.j2"
+        dest: /etc/systemd/system/{{ item }}
+        mode: "0644"
+      loop:
+        - rclone.service
+        - rclone.timer
+
+    - name: Habilitar el temporizador de respaldo
+      ansible.builtin.systemd_service:
+        name: rclone.timer
+        enabled: true
+        daemon_reload: true
+
+# Sólo se habilitan: arrancar gdm o docker a mitad de la instalación, con el
+# kernel recién actualizado, falla o corta la sesión. Arrancan al reiniciar.
+- name: Habilitar los servicios
+  become: true
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+  loop: "{{ servicios }}"

@@ -1,0 +1,28 @@
+---
+- name: Enlazar el sonido de alerta personalizado
+  ansible.builtin.file:
+    src: /usr/share/sounds/gnome/default/alerts/click.ogg
+    dest: "{{ home }}/.local/share/sounds/__custom/{{ item }}.ogg"
+    state: link
+    force: "{{ ansible_check_mode }}"
+  loop:
+    - bell-terminal
+    - bell-window-system
+
+- name: Cargar las preferencias de GNOME
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      bus=/run/user/$(id -u)/bus
+      if [ -S "$bus" ]; then
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$bus"
+          correr() { "$@"; }
+      else
+          correr() { dbus-run-session -- "$@"; }
+      fi
+      antes=$(correr dconf dump /)
+      correr dconf load /
+      [ "$antes" = "$(correr dconf dump /)" ] || echo CAMBIADO
+    stdin: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/dconf/gnome.ini') }}"
+  register: dconf_carga
+  changed_when: "'CAMBIADO' in dconf_carga.stdout"

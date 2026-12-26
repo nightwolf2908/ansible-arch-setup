@@ -1,0 +1,7 @@
+# Sólo se instalan si la CPU es Intel. Lista manual.
+intel-media-driver
+intel-ucode
+libva-intel-driver
+libvpl
+vpl-gpu-rt
+vulkan-intel

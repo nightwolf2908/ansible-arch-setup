@@ -1,0 +1,48 @@
+---
+- name: Configurar shell y grupos
+  become: true
+  ansible.builtin.user:
+    name: "{{ usuario }}"
+    shell: "{{ usuario_shell }}"
+    groups: "{{ usuario_grupos }}"
+    append: true
+
+- name: Configurar la identidad de git
+  community.general.git_config:
+    scope: global
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+  loop:
+    - { name: user.name, value: "{{ git_nombre }}" }
+    - { name: user.email, value: "{{ git_correo }}" }
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.value | length > 0
+
+- name: Consultar las toolchains de Rust
+  ansible.builtin.command: rustup toolchain list
+  register: rust_toolchains
+  changed_when: false
+  check_mode: false
+
+- name: Instalar Rust estable
+  ansible.builtin.command: rustup default stable
+  changed_when: true
+  when: "'stable' not in rust_toolchains.stdout"
+
+- name: Inicializar el almacén de nix
+  become: true
+  ansible.builtin.command:
+    cmd: nix-store --init
+    creates: /nix/store
+
+- name: Arrancar el demonio de nix
+  become: true
+  ansible.builtin.systemd_service:
+    name: nix-daemon.service
+    state: started
+
+- name: Instalar nix-direnv
+  ansible.builtin.command:
+    cmd: nix --extra-experimental-features 'nix-command flakes' profile add nixpkgs#nix-direnv
+    creates: "{{ home }}/.nix-profile/share/nix-direnv/direnvrc"

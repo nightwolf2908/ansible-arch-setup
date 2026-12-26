@@ -1,0 +1,22 @@
+#!/bin/bash
+# {{ ansible_managed }}
+FILE={{ respaldo_archivo | quote }}
+STATE="$(dirname "$FILE")/.last_upload"
+
+if [ ! -f "$FILE" ]; then
+    echo "Archivo no encontrado: $FILE, omitiendo."
+    exit 0
+fi
+
+CURRENT_MTIME=$(stat -c %Y "$FILE")
+LAST_MTIME=$(cat "$STATE" 2>/dev/null)
+
+if [ "$CURRENT_MTIME" = "$LAST_MTIME" ]; then
+    echo "El archivo no ha cambiado desde la última subida, omitiendo."
+    exit 0
+fi
+
+{% for destino in respaldo_destinos %}
+/usr/bin/rclone copy "$FILE" {{ destino | quote }} --log-level INFO || exit 1
+{% endfor %}
+echo "$CURRENT_MTIME" > "$STATE"

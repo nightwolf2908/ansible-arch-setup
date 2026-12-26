@@ -1,0 +1,12 @@
+[Unit]
+Description=Forzar enlace Ethernet eno1 a 1000Mb/s si hay cable conectado
+After=network.target
+Wants=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/fix-eno1-speed.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

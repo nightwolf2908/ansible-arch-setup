@@ -1,0 +1,41 @@
+---
+- name: Descargar linuxdeploy
+  ansible.builtin.include_tasks: github.yml
+  vars:
+    gh_repo: linuxdeploy/linuxdeploy
+    gh_release: tags/continuous
+    gh_patron: '^linuxdeploy-x86_64\.AppImage$'
+    gh_destino: "{{ fuentes_dir }}/linuxdeploy.AppImage"
+
+- name: Extraer linuxdeploy
+  ansible.builtin.command:
+    cmd: "{{ fuentes_dir }}/linuxdeploy.AppImage --appimage-extract"
+    chdir: "{{ fuentes_dir }}"
+    creates: "{{ omit if actualizar_binarios | bool else '/opt/linuxdeploy/AppRun' }}"
+  register: linuxdeploy_extraido
+
+# El módulo copy pierde los enlaces simbólicos (AppRun es uno).
+- name: Copiar linuxdeploy a /opt
+  become: true
+  ansible.builtin.shell:
+    cmd: >-
+      mkdir -p /opt/linuxdeploy &&
+      cp -a --no-preserve=ownership squashfs-root/. /opt/linuxdeploy/ &&
+      chmod -R a+rX /opt/linuxdeploy
+    chdir: "{{ fuentes_dir }}"
+  changed_when: true
+  when: linuxdeploy_extraido is changed and not ansible_check_mode
+
+- name: Borrar la extracción temporal
+  ansible.builtin.file:
+    path: "{{ fuentes_dir }}/squashfs-root"
+    state: absent
+  changed_when: false
+
+- name: Enlazar linuxdeploy en el PATH
+  become: true
+  ansible.builtin.file:
+    src: /opt/linuxdeploy/AppRun
+    dest: /usr/local/bin/linuxdeploy
+    state: link
+    force: "{{ ansible_check_mode }}"

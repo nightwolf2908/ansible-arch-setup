@@ -1,6 +1,47 @@
 ---
-- name: Configuración base de Arch Linux
+- name: Replicar la configuración de Arch Linux
   hosts: arch
-  become: true
+  pre_tasks:
+    - name: Preparar variables
+      tags: always
+      block:
+        - name: Comprobar que es Arch y que no se ejecuta como root
+          ansible.builtin.assert:
+            that:
+              - ansible_facts.os_family == 'Archlinux'
+              - ansible_facts.user_id != 'root'
+            fail_msg: Hace falta Arch Linux y conectar con tu usuario normal (con sudo).
+
+        - name: Cargar los datos personales, si existen
+          ansible.builtin.include_vars:
+            file: "{{ item }}"
+          with_first_found:
+            - files:
+                - "{{ lookup('env', 'HOME') }}/.config/ansible-arch/local.yml"
+              skip: true
+
+        - name: Crear los directorios de trabajo
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            mode: "0755"
+          loop:
+            - "{{ home }}/.local/bin"
+            - "{{ fuentes_dir }}"
+            - "{{ home }}/Proyectos"
+
   roles:
-    - packages
+    - { role: sistema, tags: sistema }
+    - { role: packages, tags: packages }
+    - { role: usuario, tags: usuario }
+    - { role: aur, tags: aur }
+    - { role: binarios, tags: binarios }
+    - { role: claude, tags: claude }
+    - { role: dotfiles, tags: dotfiles }
+    - { role: gnome, tags: gnome }
+    - { role: servicios, tags: servicios }
+
+  post_tasks:
+    - name: Siguiente paso
+      ansible.builtin.debug:
+        msg: Listo. Reinicia para arrancar con el kernel, los grupos y los servicios nuevos.

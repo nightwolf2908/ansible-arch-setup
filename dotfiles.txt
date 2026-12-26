@@ -1,0 +1,21 @@
+# Archivos de $HOME que se replican, uno por línea.
+# scripts/capturar.sh los copia a dotfiles/ y el rol dotfiles los despliega.
+# NO pongas aquí archivos con claves: esos van en scripts/secretos.sh.
+.bashrc
+.bash_profile
+.claude/settings.json
+.config/autostart/org.gnome.clocks.desktop
+.config/autostart/remmina-applet.desktop
+.config/bottom/bottom.toml
+.config/direnv/direnvrc
+.config/fish/conf.d/fish_frozen_key_bindings.fish
+.config/fish/config.fish
+.config/gh/config.yml
+.config/gtk-3.0/bookmarks
+.config/htop/htoprc
+.config/mimeapps.list
+.config/nix/nix.conf
+.config/user-dirs.dirs
+.config/user-dirs.locale
+.config/yt-dlp/config
+.local/share/sounds/__custom/index.theme

@@ -1,0 +1,4 @@
+---
+skip_list:
+  # Los roles son internos de este repo; el prefijo sólo añade ruido.
+  - var-naming[no-role-prefix]

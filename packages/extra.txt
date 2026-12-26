@@ -1,0 +1,6 @@
+# Lista manual: lo que necesitan los binarios de ~/.local/bin
+# y que pacman no tiene marcado como instalado explícitamente.
+aws-cli-v2
+dconf
+ripgrep
+webkit2gtk-4.1

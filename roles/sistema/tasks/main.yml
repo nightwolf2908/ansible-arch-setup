@@ -1,0 +1,50 @@
+---
+- name: Ajustar pacman.conf
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/pacman.conf
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+    insertafter: '^\[options\]'
+  loop:
+    - { regexp: '^#?\s*Color\s*$', line: Color }
+    - { regexp: '^#?\s*ParallelDownloads\s*=', line: ParallelDownloads = 5 }
+
+- name: Habilitar el idioma
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/locale.gen
+    regexp: '^#?\s*{{ idioma | regex_escape }}\s'
+    line: "{{ idioma }} UTF-8"
+  notify: Generar locales
+
+- name: Fijar idioma, teclado y zram
+  become: true
+  ansible.builtin.copy:
+    dest: "{{ item.dest }}"
+    content: "{{ item.content }}"
+    mode: "0644"
+  loop:
+    - dest: /etc/locale.conf
+      content: |
+        LANG={{ idioma }}
+    - dest: /etc/vconsole.conf
+      content: |
+        FONT=default8x16
+        KEYMAP={{ teclado_consola }}
+        XKBLAYOUT={{ teclado_x11 }}
+        XKBMODEL=pc105
+        XKBOPTIONS=terminate:ctrl_alt_bksp
+    - dest: /etc/systemd/zram-generator.conf
+      content: |
+        [zram0]
+        compression-algorithm = zstd
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Fijar la zona horaria
+  become: true
+  ansible.builtin.file:
+    src: /usr/share/zoneinfo/{{ zona_horaria }}
+    dest: /etc/localtime
+    state: link

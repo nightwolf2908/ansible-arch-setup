@@ -1,0 +1,21 @@
+---
+# La configuración (~/.claude/settings.json) la despliega el rol dotfiles.
+# La sesión no se copia: ejecuta claude e inicia sesión en la máquina nueva.
+- name: Comprobar si Claude Code está instalado
+  ansible.builtin.stat:
+    path: "{{ home }}/.local/bin/claude"
+  register: claude_bin
+
+- name: Instalar Claude Code
+  when: not claude_bin.stat.exists
+  block:
+    - name: Descargar el instalador oficial
+      ansible.builtin.get_url:
+        url: https://claude.ai/install.sh
+        dest: "{{ fuentes_dir }}/claude-install.sh"
+        mode: "0755"
+
+    - name: Ejecutar el instalador
+      ansible.builtin.command:
+        cmd: bash {{ fuentes_dir }}/claude-install.sh
+        creates: "{{ home }}/.local/bin/claude"

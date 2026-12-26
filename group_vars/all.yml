@@ -1,0 +1,59 @@
+---
+# --- Sistema -----------------------------------------------------------------
+zona_horaria: America/Monterrey
+idioma: es_MX.UTF-8
+teclado_consola: la-latin1
+teclado_x11: latam
+
+# --- Usuario -----------------------------------------------------------------
+usuario: "{{ ansible_facts.user_id }}"
+home: "{{ ansible_facts.user_dir }}"
+usuario_shell: /usr/bin/fish
+usuario_grupos: [wheel, docker, libvirt]
+
+# --- Binarios de ~/.local/bin compilados desde tus repos ------------------------
+fuentes_dir: "{{ home }}/.local/src"
+binarios_propios:
+  - nombre: cotorra
+    repo: https://github.com/nightwolf2908/cotorra.git
+    # master todavía es whatscli; cotorra sólo existe en esta rama.
+    version: new-features
+    lenguaje: go
+  - nombre: deepseek
+    repo: https://github.com/nightwolf2908/deepseek-cli.git
+    version: master
+    lenguaje: go
+  - nombre: pass
+    repo: https://github.com/nightwolf2908/password-manager.git
+    version: master
+    lenguaje: go
+  - nombre: yt2mp3
+    repo: https://github.com/nightwolf2908/yt2mp3-cli.git
+    version: master
+    lenguaje: rust
+
+# rscode y linuxdeploy sólo se descargan si faltan. Para actualizarlos:
+#   ./bootstrap.sh --tags binarios -e actualizar_binarios=true
+actualizar_binarios: false
+
+# --- Servicios ---------------------------------------------------------------
+servicios:
+  - bluetooth.service
+  - docker.service
+  - fstrim.timer
+  - gdm.service
+  - libvirtd.service
+  - NetworkManager.service
+  - nix-daemon.service
+  - systemd-timesyncd.service
+
+# Arreglo de la tarjeta Intel I218-LM (eno1 negocia a menos de 1 Gb/s).
+# Se activa solo si la máquina tiene una eno1 con el mismo driver.
+arreglo_eno1: "{{ (ansible_facts['eno1'] | default({})).module | default('') == 'e1000e' }}"
+
+# --- Datos personales ----------------------------------------------------------
+# Se definen en ~/.config/ansible-arch/local.yml (ver local.example.yml).
+git_nombre: ""
+git_correo: ""
+respaldo_archivo: ""
+respaldo_destinos: []

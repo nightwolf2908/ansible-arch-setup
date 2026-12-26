@@ -1,0 +1,59 @@
+---
+- name: Descargar el código de los binarios propios
+  ansible.builtin.git:
+    repo: "{{ item.repo }}"
+    dest: "{{ fuentes_dir }}/{{ item.nombre }}"
+    version: "{{ item.version }}"
+  loop: "{{ binarios_propios }}"
+  loop_control:
+    label: "{{ item.nombre }}"
+
+# Se compila siempre: con la caché es rápido, y así un fallo a medias se
+# corrige en la siguiente ejecución. El cambio real lo detecta la copia.
+- name: Compilar los de Go
+  ansible.builtin.shell:
+    cmd: >-
+      go build -ldflags "-X main.VERSION=$(git describe --tags --always)"
+      -o {{ fuentes_dir }}/{{ item.nombre }}.bin .
+    chdir: "{{ fuentes_dir }}/{{ item.nombre }}"
+  loop: "{{ binarios_propios | selectattr('lenguaje', 'eq', 'go') }}"
+  loop_control:
+    label: "{{ item.nombre }}"
+  changed_when: false
+
+- name: Compilar los de Rust
+  ansible.builtin.shell:
+    cmd: >-
+      cargo build --release --locked &&
+      cp target/release/{{ item.nombre }} {{ fuentes_dir }}/{{ item.nombre }}.bin
+    chdir: "{{ fuentes_dir }}/{{ item.nombre }}"
+  loop: "{{ binarios_propios | selectattr('lenguaje', 'eq', 'rust') }}"
+  loop_control:
+    label: "{{ item.nombre }}"
+  changed_when: false
+
+- name: Instalar los binarios propios
+  ansible.builtin.copy:
+    src: "{{ fuentes_dir }}/{{ item.nombre }}.bin"
+    dest: "{{ home }}/.local/bin/{{ item.nombre }}"
+    remote_src: true
+    mode: "0755"
+  loop: "{{ binarios_propios }}"
+  loop_control:
+    label: "{{ item.nombre }}"
+  when: not ansible_check_mode
+
+- name: Instalar qshare
+  community.general.pipx:
+    name: qshare
+
+- name: Instalar rscode
+  ansible.builtin.include_tasks: github.yml
+  vars:
+    gh_repo: rokartur/rscode
+    gh_release: latest
+    gh_patron: 'linux-x64\.AppImage$'
+    gh_destino: "{{ home }}/.local/bin/rscode"
+
+- name: Instalar linuxdeploy
+  ansible.builtin.include_tasks: linuxdeploy.yml

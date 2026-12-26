@@ -1,0 +1,10 @@
+---
+# Copia este archivo a ~/.config/ansible-arch/local.yml y rellénalo.
+# Vive fuera del repo porque el repo es público; scripts/secretos.sh lo incluye.
+git_nombre: Tu Nombre
+git_correo: tu@correo.com
+
+# Subida semanal con rclone (lunes 09:00). Déjalo vacío para no instalarla.
+respaldo_archivo: /home/usuario/Documentos/archivo.txt
+respaldo_destinos:
+  - "remoto:/Carpeta"

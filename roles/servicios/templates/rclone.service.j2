@@ -1,0 +1,10 @@
+[Unit]
+Description=Subir archivo semanal a la nube con rclone
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User={{ usuario }}
+Group={{ ansible_facts.user_gid }}
+ExecStart=/usr/local/bin/rclone.sh

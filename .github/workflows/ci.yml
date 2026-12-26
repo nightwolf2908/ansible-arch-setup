@@ -1,0 +1,26 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Instalar herramientas
+        run: pacman -Syu --noconfirm git ansible ansible-lint shellcheck
+      - uses: actions/checkout@v4
+      - name: Buscar secretos
+        run: scripts/buscar-secretos.sh
+      - name: ShellCheck
+        run: shellcheck bootstrap.sh scripts/*.sh
+      - name: Sintaxis
+        run: ansible-playbook -i inventories/local.ini site.yml --syntax-check
+      - name: ansible-lint
+        run: ansible-lint --offline site.yml
+      - name: Los paquetes siguen existiendo
+        run: grep -hvE '^\s*(#|$)' packages/{pacman,extra,intel}.txt | xargs pacman -Si >/dev/null

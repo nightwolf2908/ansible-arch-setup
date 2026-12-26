@@ -1,0 +1,5 @@
+# Generado por scripts/capturar.sh (pacman -Qqem). No editar a mano.
+appimagetool-bin
+google-chrome
+paru
+yay

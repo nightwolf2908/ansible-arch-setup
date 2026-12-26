@@ -5,3 +5,8 @@ __pycache__/
 venv/
 .ansible/
 *.log
+
+# Datos privados: el repo es público
+local.yml
+*.tar.gpg
+*.tar.gpg.parcial

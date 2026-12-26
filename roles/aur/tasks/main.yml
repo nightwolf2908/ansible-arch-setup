@@ -1,0 +1,55 @@
+---
+- name: Ver qué paquetes de AUR faltan
+  ansible.builtin.command:
+    argv: "{{ ['pacman', '-T'] + aur_lista }}"
+  vars:
+    aur_lista: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/packages/aur.txt') | regex_findall('(?m)^[a-z0-9@_+][^\\s#]*') }}"
+  register: aur_faltan
+  changed_when: false
+  check_mode: false
+  # 127 = faltan paquetes; los lista en stdout.
+  failed_when: aur_faltan.rc not in [0, 127]
+
+- name: Instalar los paquetes de AUR que faltan
+  when: aur_faltan.stdout_lines | length > 0
+  block:
+    # makepkg no puede ejecutarse como root y llama a sudo por su cuenta.
+    # Caduca a las 2 horas por si la ejecución se corta antes de retirarlo.
+    - name: Permitir pacman sin contraseña durante la compilación
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/zz-ansible-aur
+        content: |
+          {{ usuario }} ALL=(root) NOTAFTER={{ '%Y%m%d%H%M%SZ' | strftime(now().timestamp() | int + 7200, utc=true) }} NOPASSWD: /usr/bin/pacman
+        mode: "0440"
+        validate: visudo -cf %s
+      changed_when: false
+
+    - name: Descargar la receta de yay
+      ansible.builtin.git:
+        repo: https://aur.archlinux.org/yay.git
+        dest: "{{ fuentes_dir }}/aur-yay"
+        version: master
+      when: "'yay' in aur_faltan.stdout_lines"
+
+    - name: Compilar e instalar yay
+      ansible.builtin.command:
+        cmd: makepkg -si --noconfirm --needed
+        chdir: "{{ fuentes_dir }}/aur-yay"
+      changed_when: true
+      when: "'yay' in aur_faltan.stdout_lines"
+
+    - name: Instalar el resto con yay
+      ansible.builtin.command:
+        argv: "{{ ['yay', '-S', '--needed', '--noconfirm'] + resto }}"
+      vars:
+        resto: "{{ aur_faltan.stdout_lines | difference(['yay']) }}"
+      changed_when: true
+      when: resto | length > 0
+  always:
+    - name: Retirar el permiso temporal
+      become: true
+      ansible.builtin.file:
+        path: /etc/sudoers.d/zz-ansible-aur
+        state: absent
+      changed_when: false

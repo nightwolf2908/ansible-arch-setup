@@ -1,0 +1,39 @@
+---
+- name: Crear los directorios
+  ansible.builtin.file:
+    path: "{{ home }}/{{ item }}"
+    state: directory
+    mode: u=rwx
+  loop: "{{ dotfiles | map('dirname') | select | unique }}"
+  vars: &lista
+    dotfiles: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/dotfiles.txt') | regex_findall('(?m)^[^#\\s].*$') }}"
+
+- name: Copiar los dotfiles (guarda copia de lo que cambie)
+  ansible.builtin.copy:
+    content: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/dotfiles/' ~ item, rstrip=false) | replace('@HOME@', home) }}"
+    dest: "{{ home }}/{{ item }}"
+    mode: "0644"
+    backup: true
+  loop: "{{ dotfiles }}"
+  vars: *lista
+
+# Son variables universales de fish. No se copia fish_variables porque puede
+# contener claves; scripts/secretos.sh sí lo incluye.
+- name: Configurar fish sin saludo y con cargo en el PATH
+  ansible.builtin.command:
+    argv:
+      - fish
+      - -c
+      - |
+        set -l cambio 0
+        if not set -qU fish_greeting
+            set -U fish_greeting
+            set cambio 1
+        end
+        if not contains -- $HOME/.cargo/bin $fish_user_paths
+            set -Ua fish_user_paths $HOME/.cargo/bin
+            set cambio 1
+        end
+        echo cambio=$cambio
+  register: fish_vars
+  changed_when: "'cambio=1' in fish_vars.stdout"
